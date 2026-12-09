@@ -4,7 +4,6 @@ import SwiftUI
 struct ContentView: View {
     @EnvironmentObject private var store: MouseDanceStore
     @EnvironmentObject private var updateManager: UpdateManager
-    @EnvironmentObject private var switcher: WindowSwitcherController
     @Environment(\.openWindow) private var openWindow
     @State private var isRecordingToggle = false
 
@@ -51,26 +50,6 @@ struct ContentView: View {
 
             } header: {
                 Text("全局配置")
-            }
-
-            Section {
-                HStack {
-                    Label("启用窗口切换器", systemImage: "rectangle.on.rectangle")
-                    Spacer(minLength: 12)
-                    Toggle("启用窗口切换器", isOn: $switcher.isEnabled)
-                        .labelsHidden()
-                        .toggleStyle(.switch)
-                }
-                .frame(height: 24)
-
-                switcherPermissionRow(
-                    title: "辅助功能权限",
-                    granted: switcher.accessibilityGranted
-                ) {
-                    switcher.requestAccessibility()
-                }
-            } header: {
-                Text("窗口切换器")
             }
 
             Section {
@@ -145,30 +124,6 @@ struct ContentView: View {
                 .help("在每一块屏幕上显示其编号与快捷键")
             }
         }
-    }
-
-    private func switcherPermissionRow(
-        title: String,
-        granted: Bool,
-        action: @escaping () -> Void
-    ) -> some View {
-        HStack {
-            Label(title, systemImage: "hand.raised")
-            Spacer(minLength: 12)
-            if granted {
-                Label("已授权", systemImage: "checkmark.circle.fill")
-                    .foregroundStyle(.green)
-                    .labelStyle(.titleAndIcon)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 3)
-                    .background(.green.opacity(0.12), in: .capsule)
-            } else {
-                Button("前往授权…", action: action)
-                    .buttonStyle(.glassProminent)
-                    .controlSize(.small)
-            }
-        }
-        .frame(height: 24)
     }
 
     private var permissionRow: some View {

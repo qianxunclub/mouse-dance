@@ -746,8 +746,6 @@ final class MouseDanceStore: ObservableObject {
     }
 
     private let overlayManager = ScreenOverlayManager()
-    /// 窗口级切换器（⌥Tab / 完全接管 ⌘Tab），默认关闭
-    let windowSwitcher = WindowSwitcherController()
     private lazy var hotKeyMonitor = GlobalHotKeyMonitor(
         shortcutProvider: { [weak self] in
             guard let self else { return [:] }
@@ -758,7 +756,6 @@ final class MouseDanceStore: ObservableObject {
             return self.screenShortcuts.filter { liveDisplayIDs.contains($0.key) }
         },
         toggleShortcutProvider: { [weak self] in
-            // 窗口切换器只接管 ⌘Tab，不应影响原有的多屏切换快捷键（默认双击 Command）。
             self?.toggleShortcut
         },
         onMatch: { [weak self] displayID in
@@ -796,6 +793,8 @@ final class MouseDanceStore: ObservableObject {
         self.toggleShortcut = Self.loadToggleShortcut() ?? Self.defaultToggleShortcut
         self.launchAtLoginEnabled = SMAppService.mainApp.status == .enabled
         self.cursorFollowsAppSwitch = UserDefaults.standard.bool(forKey: Self.cursorFollowStorageKey)
+        // 清理已移除的窗口切换器功能残留的偏好设置
+        UserDefaults.standard.removeObject(forKey: "mouseDance.switcher.enabled")
 
         if previewMode {
             displays = Self.previewDisplays
@@ -851,7 +850,6 @@ final class MouseDanceStore: ObservableObject {
 
         refreshScreens(updateStatus: false)
         refreshPermissionState(startMonitor: true)
-        windowSwitcher.start()
         if !inputMonitoringGranted {
             // 新版本安装后系统会重置输入监控授权，启动时给出明确引导
             statusMessage = "尚未获得输入监控权限（升级新版后系统会重置授权）。请点击菜单栏图标 →「前往授权…」重新开启，后台全局快捷键才能生效。"
