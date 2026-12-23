@@ -8,9 +8,9 @@
 
   <!-- ============ SEO ============ -->
   <meta name="description"
-    content="MouseDance 是一款常驻 macOS 菜单栏的多显示器鼠标跳转工具。默认双击 Command 快捷切换屏幕，Command+Option+1 / Command+Option+2 直达指定显示器，鼠标位置等比映射、落点高亮提示。支持 macOS 26 Tahoe 液态玻璃界面，开源免费。">
+    content="MouseDance 是一款常驻 macOS 菜单栏的多显示器鼠标跳转工具。默认⌘⌥反引号 快捷切换屏幕，Command+Option+1 / Command+Option+2 直达指定显示器，鼠标位置等比映射、落点高亮提示。支持 macOS 27.3 及以上版本，采用液态玻璃界面，开源免费。">
   <meta name="keywords"
-    content="MouseDance,macOS 多显示器,鼠标跳转,切换屏幕快捷键,双击 Command,Command+Option+1,菜单栏工具,多屏效率工具,macOS Tahoe,液态玻璃,鼠标瞬移,显示器切换,Mac 效率软件,开源 Mac 工具">
+    content="MouseDance,macOS 多显示器,鼠标跳转,切换屏幕快捷键,⌘⌥反引号,Command+Option+1,菜单栏工具,多屏效率工具,macOS 27,液态玻璃,鼠标瞬移,显示器切换,Mac 效率软件,开源 Mac 工具">
   <meta name="author" content="qianxunclub">
   <meta name="robots" content="index, follow, max-image-preview:large">
   <meta name="theme-color" content="#0a0714">
@@ -24,12 +24,12 @@
   <meta property="og:site_name" content="MouseDance">
   <meta property="og:url" content="https://mouse-dance.com/">
   <meta property="og:title" content="MouseDance —— 让鼠标在多显示器之间「跳舞」的 macOS 菜单栏神器">
-  <meta property="og:description" content="双击 Command 在两块屏幕间来回跳，Command+Option+数字键直达任意显示器。为多屏 Mac 用户打造的开源鼠标跳转工具。">
+  <meta property="og:description" content="⌘⌥反引号 在两块屏幕间来回跳，Command+Option+数字键直达任意显示器。为多屏 Mac 用户打造的开源鼠标跳转工具。">
 
   <!-- Twitter -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="MouseDance —— macOS 多显示器鼠标跳转工具">
-  <meta name="twitter:description" content="双击 Command 快捷切换屏幕，⌘⌥1 / ⌘⌥2 直达指定显示器。开源免费，支持 macOS 26 Tahoe。">
+  <meta name="twitter:description" content="⌘⌥反引号 快捷切换屏幕，⌘⌥1 / ⌘⌥2 直达指定显示器。开源免费，需要 macOS 27.3 或更高版本。">
 
   <link rel="icon"
     href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1024 1024'%3E%3Crect width='1024' height='1024' rx='230' fill='%237b5cfa'/%3E%3Cg transform='translate(210,205) scale(1.55)'%3E%3Cpath d='M0,0 L0,252 L72,180 L120,276 L168,252 L120,168 L216,168 Z' fill='%23fff' stroke='%23fff' stroke-width='16' stroke-linejoin='round'/%3E%3C/g%3E%3Cg fill='%23fff' opacity='.9'%3E%3Crect x='600' y='300' width='190' height='46' rx='23'/%3E%3Crect x='650' y='400' width='190' height='46' rx='23'/%3E%3Crect x='700' y='500' width='190' height='46' rx='23'/%3E%3C/g%3E%3C/svg%3E">
@@ -44,10 +44,10 @@
       "@type": "SoftwareApplication",
       "name": "MouseDance",
       "alternateName": "鼠标跳舞",
-      "description": "常驻 macOS 菜单栏的多显示器鼠标跳转工具，为每块屏幕绑定独立全局快捷键，默认双击 Command 快捷切换、Command+Option+数字键直达指定显示器。",
+      "description": "常驻 macOS 菜单栏的多显示器鼠标跳转工具，为每块屏幕绑定独立全局快捷键，默认⌘⌥反引号 快捷切换、Command+Option+数字键直达指定显示器。",
       "applicationCategory": "UtilitiesApplication",
       "applicationSubCategory": "多显示器效率工具",
-      "operatingSystem": "macOS 26 Tahoe 或更高版本",
+      "operatingSystem": "macOS 27.3 或更高版本",
       "url": "https://mouse-dance.com/",
       "downloadUrl": "https://gitee.com/qianxunclub/mouse-dance/releases/latest",
       "license": "https://www.apache.org/licenses/LICENSE-2.0",
@@ -56,7 +56,8 @@
       "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" },
       "featureList": [
         "多屏快捷键跳转",
-        "双击 Command 快捷切换屏幕",
+        "⌘⌥反引号 快捷切换屏幕",
+        "自定义双击 Command、Option、Control 或 Shift 切屏",
         "指针跟随激活 App 跨屏跳转",
         "鼠标位置等比映射",
         "屏幕标记叠加显示",
@@ -71,22 +72,22 @@
         {
           "@type": "Question",
           "name": "MouseDance 的默认切换快捷键是什么？",
-          "acceptedAnswer": { "@type": "Answer", "text": "默认的快捷切换键是双击 Command，用于在当前屏幕与上一个活跃屏幕之间来回跳转；每块屏幕的默认直达快捷键是 Command+Option+1、Command+Option+2，依次类推。所有快捷键都可以自定义重录。" }
+          "acceptedAnswer": { "@type": "Answer", "text": "默认的快捷切换键是⌘⌥反引号，用于在当前屏幕与上一个活跃屏幕之间来回跳转；每块屏幕的默认直达快捷键是 Command+Option+1、Command+Option+2，依次类推。也可以把快捷切换改为双击 Command、Option、Control 或 Shift。" }
         },
         {
           "@type": "Question",
-          "name": "为什么打开时提示应用已损坏或无法验证开发者？",
-          "acceptedAnswer": { "@type": "Answer", "text": "MouseDance 未使用 Apple 开发者证书签名，这是 Gatekeeper 的正常提示。在终端执行 xattr -cr /Applications/MouseDance.app 解除隔离标记后即可正常打开。" }
+          "name": "无法验证开发者和应用已损坏有什么区别？",
+          "acceptedAnswer": { "@type": "Answer", "text": "本地签名无法证明开发者身份。若仅提示无法验证开发者，确认来源可信后，可在系统设置的「隐私与安全性」中查看是否有「仍要打开」选项。若提示应用已损坏或含恶意软件，请停止安装并核对来源。" }
         },
         {
           "@type": "Question",
           "name": "为什么快捷键按了没有反应？",
-          "acceptedAnswer": { "@type": "Answer", "text": "全局快捷键依赖系统的「输入监控」权限。请前往「系统设置 → 隐私与安全性 → 输入监控」勾选 MouseDance；若已存在条目，请关闭开关后重新打开。授权成功后 MouseDance 会自动重启生效。" }
+          "acceptedAnswer": { "@type": "Answer", "text": "请确认 MouseDance 正在运行、已连接多块独立显示器且已结束录制。若快捷键与系统或其他应用冲突，请换一个组合键。" }
         },
         {
           "@type": "Question",
           "name": "MouseDance 支持哪些系统版本？",
-          "acceptedAnswer": { "@type": "Answer", "text": "需要 macOS 26 (Tahoe) 或更高版本，因为界面使用了系统的液态玻璃（Liquid Glass）等新特性。" }
+          "acceptedAnswer": { "@type": "Answer", "text": "从 2026.12.23 版起，需要搭载 Apple 芯片的 Mac 和 macOS 27.3 或更高版本。" }
         },
         {
           "@type": "Question",
@@ -101,8 +102,7 @@
       "inLanguage": "zh-CN",
       "step": [
         { "@type": "HowToStep", "name": "下载并拖入应用程序", "text": "下载 MouseDance.dmg，打开后将 MouseDance.app 拖入「应用程序」文件夹。" },
-        { "@type": "HowToStep", "name": "解除 Gatekeeper 隔离", "text": "在终端执行 xattr -cr /Applications/MouseDance.app。" },
-        { "@type": "HowToStep", "name": "授予输入监控权限", "text": "启动应用后点击「前往授权…」，在系统设置的输入监控中勾选 MouseDance。" },
+        { "@type": "HowToStep", "name": "首次打开 MouseDance", "text": "双击应用。若仅提示无法验证开发者，确认来源可信后，可在「系统设置 → 隐私与安全性」中查看是否有「仍要打开」选项。" },
         { "@type": "HowToStep", "name": "录制屏幕快捷键", "text": "在主窗口的屏幕配置区为每块显示器录制快捷键，默认已预填 Command+Option+数字键。" }
       ]
     }
@@ -1347,23 +1347,6 @@
       white-space: nowrap
     }
 
-    .code .cp {
-      margin-left: auto;
-      padding: 5px 12px;
-      border-radius: 8px;
-      font-size: 12px;
-      border: 1px solid var(--line);
-      color: var(--dim);
-      transition: .25s;
-      flex-shrink: 0
-    }
-
-    .code .cp:hover {
-      color: #fff;
-      border-color: var(--purple-l);
-      background: rgba(123, 92, 250, .2)
-    }
-
     .warn {
       margin-top: 12px;
       font-size: 13.4px;
@@ -1662,24 +1645,24 @@
     <section class="hero">
       <div class="wrap hero-grid">
         <div>
-          <span class="eyebrow hero-eyebrow"><span class="dot"></span>macOS 26 Tahoe · 液态玻璃 · 开源免费</span>
+          <span class="eyebrow hero-eyebrow"><span class="dot"></span>macOS 27.3+ · 液态玻璃 · 开源免费</span>
           <h1>
             <span class="line"><span>让鼠标在屏幕</span></span>
             <span class="line"><span class="grad">之间跳舞</span></span>
           </h1>
           <p class="lead">
-            双击 Command</b> 就在两块屏幕之间来回瞬移，<b>⌘⌥1 / ⌘⌥2</b> 直达任意一块屏幕 ——
+            按 <b>⌘⌥反引号</b> 在最近两块屏幕之间切换，按 <b>⌘⌥1 / ⌘⌥2</b> 直达指定屏幕。
             位置等比映射，落点还有彩色光环告诉你「鼠标在这儿」。
           </p>
           <div class="cta-row">
             <a class="btn btn-p" href="https://gitee.com/qianxunclub/mouse-dance/releases/latest" target="_blank"
               rel="noopener">
-              <span>⬇︎ 下载 MouseDance.dmg<small>Apple Silicon &amp; Intel</small></span>
+              <span>⬇︎ 下载 MouseDance.dmg<small>Apple Silicon</small></span>
             </a>
             <a class="btn btn-g" href="#demo"><span>▶︎ 先玩玩演示<small>无需安装，键盘直接试</small></span></a>
           </div>
           <div class="meta-row">
-            <span><i></i>需 macOS 26 (Tahoe) 或更高</span>
+            <span><i></i>需 macOS 27.3 或更高版本</span>
             <span><i></i>Apache-2.0 开源</span>
             <span><i></i>零第三方依赖</span>
             <span><i></i>约 2 MB 体积</span>
@@ -1717,7 +1700,7 @@
 
     <div class="marquee" aria-hidden="true">
       <div class="mq-track">
-        <span>◆ 双击 ⌘ 快捷切换</span><span>◆ ⌘⌥1 直达屏幕一</span><span>◆ ⌘⌥2 直达屏幕二</span><span>◆ 位置等比映射</span>
+        <span>◆ ⌘⌥反引号 快捷切换</span><span>◆ ⌘⌥1 直达屏幕一</span><span>◆ ⌘⌥2 直达屏幕二</span><span>◆ 位置等比映射</span>
         <span>◆ 落点光环提示</span><span>◆ 屏幕标记 3 秒</span><span>◆ 开机自启动</span><span>◆ 菜单栏常驻</span>
       </div>
     </div>
@@ -1729,7 +1712,7 @@
           <span class="eyebrow"><span class="dot"></span>真·可交互 · 直接按你的键盘</span>
           <h2 class="title">在这里就能<span class="grad">按一下试试</span></h2>
           <p class="sub">下面模拟了一套三屏工作台。按 <b>⌘⌥1 / ⌘⌥2 / ⌘⌥3</b> 让鼠标直达对应屏幕，
-            或者<b>连按两次 Command</b>，在最近两块屏幕之间来回跳。这正是 MouseDance 在你真实桌面上的行为。</p>
+            或者<b>按 ⌘⌥反引号</b>，在最近两块屏幕之间来回跳。如果应用已接管快捷键，可点击下方按钮体验。</p>
         </div>
 
         <div class="card demo-shell reveal">
@@ -1766,9 +1749,9 @@
           </div>
 
           <div class="demo-bar">
-            <div class="demo-hint">提示：浏览器可能会先吃掉部分系统级组合键，若无反应就点下面的按钮，或直接点屏幕卡片。真实的 MouseDance 工作在系统层，<b>永远不会被浏览器抢走</b>。
+            <div class="demo-hint">提示：浏览器可能会先吃掉部分系统级组合键，若无反应就点下面的按钮，或直接点屏幕卡片。桌面应用还支持自定义双击修饰键。
             </div>
-            <button class="sim" data-sim="toggle">双击 ⌘</button>
+            <button class="sim" data-sim="toggle">⌘⌥反引号</button>
             <button class="sim" data-sim="0">⌘⌥1</button>
             <button class="sim" data-sim="1">⌘⌥2</button>
             <button class="sim" data-sim="2">⌘⌥3</button>
@@ -1778,7 +1761,7 @@
 
         <figure class="shot reveal">
           <img src="screenshot.png" alt="MouseDance 主界面：全局配置、屏幕配置、版本与更新" loading="lazy">
-          <figcaption>真实主界面：权限、快捷切换、指针跟随激活 App、每块屏幕的独立快捷键与版本更新，都在这一屏完成。</figcaption>
+          <figcaption>可在主窗口设置快捷切换、指针跟随和每块屏幕的独立快捷键。</figcaption>
         </figure>
       </div>
     </section>
@@ -1800,8 +1783,8 @@
           </article>
           <article class="feat card reveal">
             <div class="ico">⇄</div>
-            <h3>双击 Command 来回跳</h3>
-            <p>默认的「快捷切换」是连按两次 Command（0.25 秒内），在当前屏幕与上一个活跃屏幕之间往返。也可以换成双击 Control / Option 或任意组合键。</p>
+            <h3>后台也能切屏</h3>
+            <p>按 ⌘⌥反引号在两块屏幕之间往返，或把「快捷切换」改成双击 ⌘、⌥、⌃ 或 ⇧。两种方式都无需开启「输入监控」。</p>
           </article>
           <article class="feat card reveal">
             <div class="ico">◱</div>
@@ -1826,12 +1809,12 @@
           <article class="feat card reveal">
             <div class="ico">☰</div>
             <h3>菜单栏即操作台</h3>
-            <p>菜单栏图标点开即可查看权限状态（绿点／红点）、直接点选任意屏幕跳转、开关开机自启、检查更新。设置窗口可完全隐藏，程序坞保持干净。</p>
+            <p>菜单栏图标点开即可查看快捷键冲突提示、直接点选任意屏幕跳转、开关开机自启、检查更新。设置窗口可完全隐藏，程序坞保持干净。</p>
           </article>
           <article class="feat card reveal wide">
             <div class="ico">✦</div>
-            <h3>原生液态玻璃，与 Tahoe 同呼吸</h3>
-            <p>设置窗口、快捷键录制器与菜单全部遵循 macOS 26 Liquid Glass 设计规范，图标由 Icon Composer 分层构建，随系统外观呈现玻璃立体质感；开启「降低透明度」辅助功能时自动优雅降级。纯
+            <h3>原生液态玻璃界面</h3>
+            <p>设置窗口、快捷键录制器与菜单全部遵循 macOS Liquid Glass 设计规范，图标由 Icon Composer 分层构建，随系统外观呈现玻璃立体质感；开启「降低透明度」辅助功能时自动优雅降级。纯
               SwiftUI + AppKit，零第三方依赖，安装包仅约 2 MB，常驻内存占用几乎可以忽略。</p>
           </article>
           <article class="feat card reveal">
@@ -1842,8 +1825,8 @@
         </div>
 
         <div class="stats">
-          <div class="stat card reveal"><b data-count="0.25" data-suffix=" 秒">0</b><span>双击判定阈值</span></div>
-          <div class="stat card reveal"><b data-count="10" data-suffix=" 块">0</b><span>可配置屏幕数量</span></div>
+          <div class="stat card reveal"><b data-count="3" data-suffix=" 秒">0</b><span>屏幕标记时长</span></div>
+          <div class="stat card reveal"><b data-count="10" data-suffix=" 块">0</b><span>预置直达键数量</span></div>
           <div class="stat card reveal"><b data-count="2" data-suffix=" MB">0</b><span>安装包体积</span></div>
           <div class="stat card reveal"><b data-count="0" data-suffix=" 个">0</b><span>第三方依赖</span></div>
         </div>
@@ -1861,9 +1844,9 @@
 
         <div class="short-grid">
           <div class="srow card reveal">
-            <div class="k"><span class="kbd hot">⌘</span><span class="plus">×2</span><span class="kbd hot">⌘</span>
+            <div class="k"><span class="kbd hot">⌘</span><span class="plus">+</span><span class="kbd hot">⌥</span><span class="plus">+</span><span class="kbd hot">&#96;</span>
             </div>
-            <div class="t"><strong>快捷切换屏幕</strong><em>双击 Command（0.25 秒内连按两次），在当前屏幕与上一个活跃屏幕之间来回跳转</em></div>
+            <div class="t"><strong>快捷切换屏幕</strong><em>Command + Option + 反引号，在当前屏幕与上一个活跃屏幕之间来回跳转</em></div>
           </div>
           <div class="srow card reveal">
             <div class="k"><span class="kbd">⌘</span><span class="plus">+</span><span class="kbd">⌥</span><span
@@ -1878,7 +1861,7 @@
           <div class="srow card reveal">
             <div class="k"><span class="kbd">⌘</span><span class="plus">+</span><span class="kbd">⌥</span><span
                 class="plus">+</span><span class="kbd">N</span></div>
-            <div class="t"><strong>跳转到屏幕 N</strong><em>最多支持 1–10 号数字键，接入新显示器时自动补齐默认键位</em></div>
+            <div class="t"><strong>跳转到屏幕 N</strong><em>数字 1–9 对应前九块屏幕，0 对应第十块，接入新显示器时自动补齐默认键位</em></div>
           </div>
           <div class="srow card reveal">
             <div class="k"><span class="kbd">⎋</span></div>
@@ -1891,8 +1874,8 @@
         </div>
 
         <div class="tips reveal">
-          <b>关于双击修饰键：</b>除了双击 Command，也支持双击 Control、双击 Option 作为「快捷切换」键 —— 这类键位不占用任何组合键，
-          不会和 IDE、设计软件里的快捷键打架。若你的显示器较多，建议给最常用的两块屏幕留给双击 ⌘，其余用 ⌘⌥ 数字键直达。
+          <b>自定义快捷键</b>　组合键需包含 Command、Option 或 Control。录制期间全局快捷键暂停，录制结束或切到其他应用后自动恢复。
+          也可以点击「快捷切换」录制框，快速按下并松开两次同一个修饰键（⌘、⌥、⌃ 或 ⇧）。两次之间的间隔不超过 0.3 秒，第二次松开时切换。
         </div>
       </div>
     </section>
@@ -1903,7 +1886,7 @@
         <div class="center reveal">
           <span class="eyebrow"><span class="dot"></span>三步搞定 · 无需注册</span>
           <h2 class="title">安装方式</h2>
-          <p class="sub">MouseDance 未使用 Apple 开发者证书签名，因此需要手动解除一次 Gatekeeper 隔离标记，之后一切照常。</p>
+          <p class="sub">当前版本使用本地签名，尚未通过 Apple 公证。首次打开时，macOS 可能会提示无法验证开发者。</p>
         </div>
 
         <div class="steps">
@@ -1917,20 +1900,17 @@
           <div class="step reveal">
             <div class="n">2</div>
             <div>
-              <h3>解除 Gatekeeper 隔离</h3>
-              <p>首次打开若提示「应用已损坏」或「无法验证开发者」，这是未签名应用的正常提示。打开「终端」执行下面这行命令即可：</p>
-              <div class="code"><span>xattr -cr /Applications/MouseDance.app</span><button class="cp"
-                  data-copy="xattr -cr /Applications/MouseDance.app">复制</button></div>
-              <div class="warn">⚠︎ 执行后请重新双击打开应用；若仍被拦截，可在「系统设置 → 隐私与安全性」底部点击「仍要打开」。</div>
+              <h3>首次打开 MouseDance</h3>
+              <p>在「应用程序」中双击 MouseDance。若仅提示无法验证开发者，请先确认下载来源可信，再前往「系统设置 → 隐私与安全性」。如果系统显示「仍要打开」，点按并确认。</p>
+              <div class="warn">若提示应用已损坏或含恶意软件，请停止安装并核对下载来源。</div>
             </div>
           </div>
           <div class="step reveal">
             <div class="n">3</div>
             <div>
-              <h3>授予「输入监控」权限</h3>
-              <p>全局快捷键监听依赖该权限。启动后点击主窗口的「前往授权…」，在系统设置中勾选 MouseDance；若列表里已有条目，请关闭开关后再重新打开。授权成功后 MouseDance 会<b>自动重启生效</b>。
-              </p>
-              <div class="code"><span>系统设置 → 隐私与安全性 → 输入监控 → 勾选 MouseDance</span></div>
+              <h3>试试跨屏跳转</h3>
+              <p>连接多块显示器后，点击「标记屏幕」查看编号。回到常用应用，按组合键即可切屏，无需开启「输入监控」。</p>
+              <div class="code"><span>⌘⌥反引号　往返切换　 ·　 ⌘⌥1　直达屏幕 1</span></div>
             </div>
           </div>
         </div>
@@ -1947,20 +1927,18 @@
         <div class="faq">
           <div class="q reveal"><button type="button">默认的切换快捷键到底是什么？<span class="ar">＋</span></button>
             <div class="a">
-              <p>「快捷切换」默认是<b>双击 Command</b>（0.25 秒内连按两次 ⌘），用于在当前屏幕与上一个活跃屏幕之间来回跳；每块屏幕的直达键默认是
+              <p>「快捷切换」默认是<b>⌘⌥反引号</b>（美式键盘数字 1 左侧的键），用于在当前屏幕与上一个活跃屏幕之间来回跳；每块屏幕的直达键默认是
                 <code>⌘⌥1</code>、<code>⌘⌥2</code>，依次类推最多到 <code>⌘⌥0</code>（第 10 块）。全部可自定义。</p>
             </div>
           </div>
           <div class="q reveal"><button type="button">为什么按了快捷键鼠标没有反应？<span class="ar">＋</span></button>
             <div class="a">
-              <p>99% 是权限问题。全局快捷键监听依赖系统的「输入监控」权限：前往「系统设置 → 隐私与安全性 → 输入监控」勾选
-                MouseDance；如果条目已存在，请<b>关闭再重新打开</b>开关。另外每次升级到新版本，macOS 都可能重置该授权，需要重新勾选一次。</p>
+              <p>请确认 MouseDance 正在运行、已连接多块独立显示器且已结束录制。在主窗口检查快捷键冲突提示，必要时换一个组合键。跳到鼠标已经所在的屏幕时，指针不会移动。</p>
             </div>
           </div>
-          <div class="q reveal"><button type="button">提示「应用已损坏，无法打开」怎么办？<span class="ar">＋</span></button>
+          <div class="q reveal"><button type="button">无法验证开发者和应用已损坏有什么区别？<span class="ar">＋</span></button>
             <div class="a">
-              <p>这是未签名应用的 Gatekeeper 提示，应用本身没有损坏。在终端执行 <code>xattr -cr /Applications/MouseDance.app</code>
-                解除隔离标记后重新打开即可；也可以在「隐私与安全性」面板底部点击「仍要打开」。</p>
+              <p>本地签名可检查文件完整性，无法证明开发者身份。若仅提示无法验证开发者，请参照上方的安装步骤。若提示已损坏或含恶意软件，请停止安装，核对下载来源并参阅 <a href="https://support.apple.com/zh-cn/102445">Apple 安全提示说明</a>。</p>
             </div>
           </div>
           <div class="q reveal"><button type="button">跳转后鼠标会落在屏幕哪个位置？<span class="ar">＋</span></button>
@@ -1968,9 +1946,9 @@
               <p>按鼠标在源屏幕内的横纵百分比<b>等比映射</b>到目标屏幕的相同相对位置，尽量保留你的空间记忆；只有在无法判断源屏幕时才回退到目标屏幕中心。</p>
             </div>
           </div>
-          <div class="q reveal"><button type="button">双击 Command 会不会和系统快捷键冲突？<span class="ar">＋</span></button>
+          <div class="q reveal"><button type="button">在其他应用或全屏窗口里也能切换吗？<span class="ar">＋</span></button>
             <div class="a">
-              <p>双击修饰键不属于常规组合键，因此不会占用 IDE、设计软件里的任何键位。如果你有输入法或其他工具也在监听双击 ⌘，可以在设置里把它改成双击 Control、双击 Option，或者任意一个组合键。</p>
+              <p>通常可以。MouseDance 在菜单栏运行时，注册的全局快捷键可以在后台生效。登录或锁屏界面、独占键盘的游戏和远程桌面可能无法使用。遇到键位冲突时可以重新录制。</p>
             </div>
           </div>
           <div class="q reveal"><button type="button">支持几块显示器？拔掉显示器会怎样？<span class="ar">＋</span></button>
@@ -1980,8 +1958,8 @@
           </div>
           <div class="q reveal"><button type="button">系统要求与隐私？<span class="ar">＋</span></button>
             <div class="a">
-              <p>需要 <b>macOS 26 (Tahoe) 或更高版本</b>（界面使用了系统的液态玻璃等新特性）。MouseDance
-                仅以「只监听」模式识别快捷键组合，不记录、不上传任何按键内容，配置全部保存在本机；项目基于 Apache-2.0 协议完全开源，代码可自行审阅与编译。</p>
+              <p>从 2026.12.23 版起，需要搭载 Apple 芯片的 Mac 和 <b>macOS 27.3 或更高版本</b>。MouseDance
+                向系统注册普通组合键。仅在使用双击时检查修饰键状态与按键、鼠标点击的累计次数，无需输入监控权限，不读取其他应用中输入的文字。快捷键配置保存在本机。</p>
             </div>
           </div>
         </div>
@@ -1993,10 +1971,10 @@
       <div class="wrap">
         <div class="final reveal">
           <h2>别再满屏找鼠标了</h2>
-          <p>装上 MouseDance，双击一下 Command，让指针自己跳到你正在看的那块屏幕上。</p>
+          <p>装上 MouseDance，按下 ⌘⌥反引号，让指针自己跳到你正在看的那块屏幕上。</p>
           <div class="cta-row">
             <a class="btn btn-p" href="https://gitee.com/qianxunclub/mouse-dance/releases/latest" target="_blank"
-              rel="noopener"><span>⬇︎ 立即免费下载<small>macOS 26+</small></span></a>
+              rel="noopener"><span>⬇︎ 立即免费下载<small>macOS 27.3+</small></span></a>
             <a class="btn btn-g" href="https://gitee.com/qianxunclub/mouse-dance" target="_blank" rel="noopener"><span>☆
                 查看源码<small>Apache-2.0 开源</small></span></a>
           </div>
@@ -2078,17 +2056,6 @@
         c.style.transform = `translateY(-7px) perspective(900px) rotateX(${-dy * 5}deg) rotateY(${dx * 5}deg)`;
       });
       c.addEventListener('pointerleave', () => { c.style.transform = ''; });
-    });
-
-    /* ---------- 复制命令 ---------- */
-    document.querySelectorAll('.cp').forEach(b => {
-      b.addEventListener('click', async () => {
-        const txt = b.dataset.copy;
-        try { await navigator.clipboard.writeText(txt); }
-        catch { const t = document.createElement('textarea'); t.value = txt; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
-        const old = b.textContent; b.textContent = '已复制 ✓'; b.style.color = '#4dffc3';
-        setTimeout(() => { b.textContent = old; b.style.color = ''; }, 1600);
-      });
     });
 
     /* ---------- FAQ 手风琴 ---------- */
@@ -2212,7 +2179,7 @@
 
       function toggle() {
         const target = (prev >= 0 && prev !== active) ? prev : (active + 1) % screens.length;
-        jump(target, '双击 ⌘');
+        jump(target, '⌘⌥反引号');
       }
       document.querySelectorAll('.sim').forEach(b => b.addEventListener('click', () => {
         const v = b.dataset.sim;
@@ -2220,25 +2187,18 @@
         if (v === 'toggle') toggle(); else jump(+v, '⌘⌥' + (+v + 1));
       }));
 
-      /* 真实键盘监听：⌘⌥数字 与 双击 ⌘ */
-      let lastMetaUp = 0, otherKey = false;
+      // 仅在浏览器收到与应用默认设置相同的组合键时触发演示。
       addEventListener('keydown', e => {
-        if (e.key !== 'Meta') otherKey = true;
-        const m = e.code.match(/^Digit([1-9])$/);
-        if (m && e.metaKey && e.altKey) {
-          const i = +m[1] - 1;
-          if (i < screens.length) { e.preventDefault(); jump(i, '⌘⌥' + m[1]); }
+        if (e.key === 'Escape') log.textContent = '› Esc：在应用中用于取消快捷键录制';
+        if (e.repeat || !e.metaKey || !e.altKey || e.ctrlKey || e.shiftKey) return;
+        if (e.code === 'Backquote') {
+          e.preventDefault();
+          toggle();
+          return;
         }
-        if (e.key === 'Escape') log.textContent = '› Esc：在真实应用里用于取消快捷键录制';
+        const digit = e.code.match(/^Digit([1-3])$/);
+        if (digit) { e.preventDefault(); jump(+digit[1] - 1, '⌘⌥' + digit[1]); }
       });
-      addEventListener('keyup', e => {
-        if (e.key !== 'Meta') { return; }
-        const now = performance.now();
-        if (!otherKey && now - lastMetaUp < 400) { toggle(); lastMetaUp = 0; }
-        else lastMetaUp = now;
-        otherKey = false;
-      });
-      addEventListener('blur', () => { otherKey = false; lastMetaUp = 0; });
     })();
   </script>
 </body>

@@ -1,85 +1,25 @@
 import AppKit
 import SwiftUI
 
-enum SpecialShortcut: String, Codable, Hashable {
-    case doubleCommand
-    case doubleControl
-    case doubleOption
-
-    var keyName: String {
-        switch self {
-        case .doubleCommand:
-            return "Command"
-        case .doubleControl:
-            return "Control"
-        case .doubleOption:
-            return "Option"
-        }
-    }
-
-    var displayName: String {
-        switch self {
-        case .doubleCommand:
-            return "双击 Command"
-        case .doubleControl:
-            return "双击 Control"
-        case .doubleOption:
-            return "双击 Option"
-        }
-    }
-
-    var keySymbols: [String] {
-        switch self {
-        case .doubleCommand:
-            return ["⌘", "⌘"]
-        case .doubleControl:
-            return ["⌃", "⌃"]
-        case .doubleOption:
-            return ["⌥", "⌥"]
-        }
-    }
-
-    static func from(modifierMask: ModifierMask) -> SpecialShortcut? {
-        switch modifierMask {
-        case ModifierMask(command: true, option: false, control: false, shift: false):
-            return .doubleCommand
-        case ModifierMask(command: false, option: false, control: true, shift: false):
-            return .doubleControl
-        case ModifierMask(command: false, option: true, control: false, shift: false):
-            return .doubleOption
-        default:
-            return nil
-        }
-    }
-}
-
 struct ShortcutKey: Codable, Hashable {
     var modifiers: ModifierMask
     var keyCode: UInt16
     var keyString: String
-    var specialShortcut: SpecialShortcut? = nil
+    var specialShortcut: DoubleTapKey? = nil
 
-    static let doubleCommand = ShortcutKey(
-        modifiers: ModifierMask(command: true, option: false, control: false, shift: false),
-        keyCode: 55,
-        keyString: "Command",
-        specialShortcut: .doubleCommand
-    )
+    static func doubleTap(_ key: DoubleTapKey) -> Self {
+        let mask = ModifierMask(command: key == .command, option: key == .option,
+                                control: key == .control, shift: key == .shift)
+        return Self(modifiers: mask, keyCode: key.keyCode, keyString: mask.displayName, specialShortcut: key)
+    }
 
     var displayName: String {
-        if let specialShortcut {
-            return specialShortcut.displayName
-        }
+        if let specialShortcut { return "双击 \(specialShortcut.symbol)" }
         let mods = modifiers.displayName
         if mods.isEmpty {
             return keyString
         }
         return "\(mods) + \(keyString)"
-    }
-
-    func matches(_ flags: CGEventFlags, keyCode: CGKeyCode) -> Bool {
-        guard specialShortcut == nil else { return false }
-        return modifiers.matches(flags) && self.keyCode == keyCode
     }
 }
 
@@ -96,16 +36,14 @@ extension ModifierMask {
 
 extension ShortcutKey {
     var keySymbols: [String] {
-        if let specialShortcut {
-            return specialShortcut.keySymbols
-        }
-
+        if let specialShortcut { return [specialShortcut.symbol, specialShortcut.symbol] }
         var parts = modifiers.symbols
         let mappedKey: String
         switch keyString.uppercased() {
         case "ENTER": mappedKey = "↩"
         case "SPACE": mappedKey = "␣"
         case "TAB": mappedKey = "⇥"
+        case "`": mappedKey = "反引号"
         case "ESC": mappedKey = "⎋"
         case "DELETE", "BACKSPACE": mappedKey = "⌫"
         case "←": mappedKey = "←"
@@ -120,99 +58,90 @@ extension ShortcutKey {
 }
 
 final class ShortcutEventView: NSView {
-    private let doubleTapThreshold: TimeInterval = 0.25
-
     var onShortcutChanged: ((ShortcutKey?) -> Void)?
     var onRecordingStateChanged: ((Bool) -> Void)?
     var onModifiersChanged: ((ModifierMask?) -> Void)?
-    private var lastModifierTap: (shortcut: SpecialShortcut, timestamp: TimeInterval)?
-    
-    var isRecording = false {
-        didSet {
-            onRecordingStateChanged?(isRecording)
-            if !isRecording {
-                onModifiersChanged?(nil)
-                lastModifierTap = nil
-            }
-        }
-    }
-    
-    override var acceptsFirstResponder: Bool { true }
-    
-    override func becomeFirstResponder() -> Bool {
-        isRecording = true
-        return true
-    }
-    
-    override func resignFirstResponder() -> Bool {
-        isRecording = false
-        return true
-    }
-    
+    var allowsDoubleTap = false
+    private var doubleTap = ModifierDoubleTap()
+    private var isRecording = false
+
+    // 只在用户点击后录制，防止窗口打开时自动获得焦点并暂停全部快捷键。
+    override var acceptsFirstResponder: Bool { isRecording }
+
     override func mouseDown(with event: NSEvent) {
-        window?.makeFirstResponder(self)
+        guard let window, !isRecording else { return }
+        doubleTap = ModifierDoubleTap()
+        _ = doubleTap.update(event.modifierFlags, at: event.timestamp, interrupted: true)
+        isRecording = true
+        guard window.makeFirstResponder(self) else {
+            isRecording = false
+            return
+        }
+        NotificationCenter.default.addObserver(self, selector: #selector(windowLostFocus),
+                                               name: NSWindow.didResignKeyNotification, object: window)
+        onRecordingStateChanged?(true)
     }
-    
+
+    @objc private func windowLostFocus() {
+        finishRecording()
+    }
+
+    private func finishRecording() {
+        guard isRecording else { return }
+        isRecording = false
+        NotificationCenter.default.removeObserver(self, name: NSWindow.didResignKeyNotification, object: window)
+        onModifiersChanged?(nil)
+        onRecordingStateChanged?(false)
+    }
+
+    override func viewWillMove(toWindow newWindow: NSWindow?) {
+        if newWindow !== window { finishRecording() }
+        super.viewWillMove(toWindow: newWindow)
+    }
+
+    override func resignFirstResponder() -> Bool {
+        finishRecording()
+        return true
+    }
+
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        guard isRecording, event.type == .keyDown else { return super.performKeyEquivalent(with: event) }
+        keyDown(with: event)
+        return true
+    }
+
     override func keyDown(with event: NSEvent) {
         guard isRecording else {
             super.keyDown(with: event)
             return
         }
-
-        if event.keyCode == 53 { // Esc
-            isRecording = false
-            window?.makeFirstResponder(nil)
-            return
+        _ = doubleTap.update(event.modifierFlags, at: event.timestamp, interrupted: true)
+        switch event.keyCode {
+        case 53: break // Esc 取消
+        case 51: onShortcutChanged?(nil) // Delete 清除
+        default:
+            let shortcut = ShortcutKey(modifiers: modifierMask(from: event.modifierFlags),
+                                       keyCode: event.keyCode, keyString: keyString(for: event))
+            guard shortcut.canRegister else {
+                NSSound.beep()
+                return
+            }
+            onShortcutChanged?(shortcut)
         }
-        
-        if event.keyCode == 51 { // Backspace
-            onShortcutChanged?(nil)
-            isRecording = false
-            window?.makeFirstResponder(nil)
-            return
-        }
-
-        let mask = ModifierMask(
-            command: event.modifierFlags.intersection(.deviceIndependentFlagsMask).contains(.command),
-            option: event.modifierFlags.intersection(.deviceIndependentFlagsMask).contains(.option),
-            control: event.modifierFlags.intersection(.deviceIndependentFlagsMask).contains(.control),
-            shift: event.modifierFlags.intersection(.deviceIndependentFlagsMask).contains(.shift)
-        )
-
-        let keyStr = keyString(for: event)
-        let newShortcut = ShortcutKey(modifiers: mask, keyCode: event.keyCode, keyString: keyStr)
-
-        onShortcutChanged?(newShortcut)
-        isRecording = false
+        finishRecording()
         window?.makeFirstResponder(nil)
     }
-    
+
     override func flagsChanged(with event: NSEvent) {
         guard isRecording else { return }
-
         let mask = modifierMask(from: event.modifierFlags)
-
         onModifiersChanged?(mask.isEmpty ? nil : mask)
-
-        guard let specialShortcut = SpecialShortcut.from(modifierMask: mask) else { return }
-
-        let now = ProcessInfo.processInfo.systemUptime
-        if let lastModifierTap,
-           lastModifierTap.shortcut == specialShortcut,
-           now - lastModifierTap.timestamp <= doubleTapThreshold {
-            onShortcutChanged?(ShortcutKey(
-                modifiers: mask,
-                keyCode: event.keyCode,
-                keyString: specialShortcut.keyName,
-                specialShortcut: specialShortcut
-            ))
-            isRecording = false
-            window?.makeFirstResponder(nil)
-        } else {
-            lastModifierTap = (specialShortcut, now)
-        }
+        guard allowsDoubleTap, let key = doubleTap.update(event.modifierFlags, at: event.timestamp) else { return }
+        onShortcutChanged?(.doubleTap(key))
+        finishRecording()
+        window?.makeFirstResponder(nil)
     }
-    
+
     private func keyString(for event: NSEvent) -> String {
         switch event.keyCode {
         case 36: return "Enter"
@@ -242,37 +171,22 @@ struct ShortcutEventRepresentable: NSViewRepresentable {
     @Binding var shortcut: ShortcutKey?
     @Binding var isRecording: Bool
     @Binding var currentModifiers: ModifierMask?
+    let allowsDoubleTap: Bool
+
+    @EnvironmentObject private var store: MouseDanceStore
 
     func makeNSView(context: Context) -> ShortcutEventView {
-        let view = ShortcutEventView()
-        view.onShortcutChanged = { newShortcut in
-            DispatchQueue.main.async {
-                self.shortcut = newShortcut
-            }
-        }
-        view.onRecordingStateChanged = { recording in
-            DispatchQueue.main.async {
-                self.isRecording = recording
-            }
-        }
-        view.onModifiersChanged = { mods in
-            DispatchQueue.main.async {
-                self.currentModifiers = mods
-            }
-        }
-        return view
+        ShortcutEventView()
     }
 
-    func updateNSView(_ nsView: ShortcutEventView, context: Context) {
-        if nsView.isRecording != isRecording {
-            if isRecording {
-                nsView.window?.makeFirstResponder(nsView)
-            } else {
-                if nsView.window?.firstResponder == nsView {
-                    nsView.window?.makeFirstResponder(nil)
-                }
-            }
+    func updateNSView(_ view: ShortcutEventView, context: Context) {
+        view.allowsDoubleTap = allowsDoubleTap
+        view.onShortcutChanged = { self.shortcut = $0 }
+        view.onRecordingStateChanged = { recording in
+            self.store.setRecording(recording)
+            self.isRecording = recording
         }
+        view.onModifiersChanged = { self.currentModifiers = $0 }
     }
 }
 
@@ -298,6 +212,7 @@ struct ShortcutRecorderView: View {
     @Binding var shortcut: ShortcutKey?
     @Binding var isRecording: Bool
 
+    var allowsDoubleTap = false
     @State private var currentModifiers: ModifierMask? = nil
 
     /// 录制时为玻璃着色 accent，交互态玻璃自带悬停反馈
@@ -312,7 +227,8 @@ struct ShortcutRecorderView: View {
             ShortcutEventRepresentable(
                 shortcut: $shortcut,
                 isRecording: $isRecording,
-                currentModifiers: $currentModifiers
+                currentModifiers: $currentModifiers,
+                allowsDoubleTap: allowsDoubleTap
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
@@ -325,7 +241,7 @@ struct ShortcutRecorderView: View {
                                 .transition(.scale.combined(with: .opacity))
                         }
                     }
-                    Text("按下按键...")
+                    Text(currentModifiers == nil ? (allowsDoubleTap ? "双击修饰键或按组合键" : "请按组合键") : "…")
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(Color.accentColor)
                         .padding(.horizontal, 4)

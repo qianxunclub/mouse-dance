@@ -43,7 +43,7 @@ struct MouseDanceApp: App {
         } label: {
             menuBarLabel
                 // 登录自启动时主窗口被抑制，ContentView 的 .task 不会执行，
-                // 在这里保证快捷键监听照常启动（start 内部幂等）。
+                // 在这里保证全局快捷键照常注册（start 内部幂等）。
                 .task {
                     store.start()
                     // 静默检查一次更新，让主窗口「版本与更新」区能直接显示可更新目标版本
@@ -65,9 +65,9 @@ struct MouseDanceApp: App {
                 Text("MouseDance")
                     .font(.headline)
                 Spacer()
-                Circle()
-                    .fill(store.inputMonitoringGranted ? Color.green : Color.red)
-                    .frame(width: 7, height: 7)
+                if !store.shortcutErrors.isEmpty {
+                    Label("快捷键冲突", systemImage: "exclamationmark.triangle")
+                }
             }
             .padding(.horizontal, 8)
             .padding(.top, 8)
@@ -175,13 +175,9 @@ struct MouseDanceApp: App {
         .frame(width: 280)
     }
 
-    @ViewBuilder
     private var menuBarLabel: some View {
-        HStack(spacing: 4) {
-            Image(systemName: "cursorarrow.motionlines")
-                .imageScale(.medium)
-                .foregroundStyle(store.inputMonitoringGranted ? .primary : .secondary)
-        }
+        Image(systemName: "cursorarrow.motionlines")
+            .imageScale(.medium)
     }
 
     private func openMainWindow() {

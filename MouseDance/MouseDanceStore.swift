@@ -1,5 +1,4 @@
 import AppKit
-import Carbon.HIToolbox
 import Combine
 import CoreGraphics
 import ServiceManagement
@@ -12,7 +11,6 @@ struct ModifierMask: Codable, Hashable {
     var shift: Bool
 
     static let recommended = ModifierMask(command: true, option: true, control: false, shift: false)
-    static let relevantCGFlags: CGEventFlags = [.maskCommand, .maskAlternate, .maskControl, .maskShift]
 
     var isEmpty: Bool {
         !command && !option && !control && !shift
@@ -25,19 +23,6 @@ struct ModifierMask: Codable, Hashable {
         if control { parts.append("Control") }
         if shift { parts.append("Shift") }
         return parts.joined(separator: " + ")
-    }
-
-    var cgEventFlags: CGEventFlags {
-        var flags: CGEventFlags = []
-        if command { flags.insert(.maskCommand) }
-        if option { flags.insert(.maskAlternate) }
-        if control { flags.insert(.maskControl) }
-        if shift { flags.insert(.maskShift) }
-        return flags
-    }
-
-    func matches(_ flags: CGEventFlags) -> Bool {
-        flags.intersection(Self.relevantCGFlags) == cgEventFlags
     }
 }
 
@@ -115,198 +100,6 @@ struct DisplayShortcut: Identifiable, Hashable {
         return localPixelFrame.insetBy(dx: insetX, dy: insetY)
     }
 
-}
-
-enum InputMonitoringStatus {
-    case unauthorized
-    case awaitingApproval
-    case authorized
-}
-
-final class GlobalHotKeyMonitor {
-    typealias ShortcutProvider = () -> [CGDirectDisplayID: ShortcutKey]
-    typealias ToggleShortcutProvider = () -> ShortcutKey?
-    typealias MatchHandler = @MainActor (CGDirectDisplayID) -> Void
-    typealias ToggleMatchHandler = @MainActor () -> Void
-    typealias StatusHandler = @MainActor (String) -> Void
-
-    private let shortcutProvider: ShortcutProvider
-    private let toggleShortcutProvider: ToggleShortcutProvider
-    private let onMatch: MatchHandler
-    private let onToggleMatch: ToggleMatchHandler
-    private let onStatusChange: StatusHandler
-
-    // CFMachPort / CFRunLoopSource 未标注 Sendable，且实际只在主线程（主 RunLoop）创建与拆除；
-    // 标为 nonisolated(unsafe) 以便 nonisolated 的 stop() / deinit 也能访问
-    nonisolated(unsafe) private var eventTap: CFMachPort?
-    nonisolated(unsafe) private var runLoopSource: CFRunLoopSource?
-    private var lastModifierTap: (shortcut: SpecialShortcut, timestamp: CFAbsoluteTime)?
-
-    init(
-        shortcutProvider: @escaping ShortcutProvider,
-        toggleShortcutProvider: @escaping ToggleShortcutProvider,
-        onMatch: @escaping MatchHandler,
-        onToggleMatch: @escaping ToggleMatchHandler,
-        onStatusChange: @escaping StatusHandler
-    ) {
-        self.shortcutProvider = shortcutProvider
-        self.toggleShortcutProvider = toggleShortcutProvider
-        self.onMatch = onMatch
-        self.onToggleMatch = onToggleMatch
-        self.onStatusChange = onStatusChange
-    }
-
-    deinit {
-        stop()
-    }
-
-    var isRunning: Bool {
-        eventTap != nil
-    }
-
-    static func hasPermission() -> Bool {
-        CGPreflightListenEventAccess()
-    }
-
-    @discardableResult
-    static func requestPermission() -> Bool {
-        CGRequestListenEventAccess()
-    }
-
-    func startIfPossible() {
-        guard !isRunning else { return }
-
-        guard Self.hasPermission() else {
-            Task { @MainActor in
-                onStatusChange("尚未获得输入监控权限，暂时无法在后台监听全局数字快捷键。")
-            }
-            return
-        }
-
-        let eventMask = CGEventMask((1 << CGEventType.keyDown.rawValue) | (1 << CGEventType.flagsChanged.rawValue))
-        let userInfo = UnsafeMutableRawPointer(Unmanaged.passUnretained(self).toOpaque())
-
-        guard let tap = CGEvent.tapCreate(
-            tap: .cgSessionEventTap,
-            place: .headInsertEventTap,
-            options: .listenOnly,
-            eventsOfInterest: eventMask,
-            callback: { _, type, event, userInfo in
-                guard let userInfo else {
-                    return Unmanaged.passUnretained(event)
-                }
-
-                let monitor = Unmanaged<GlobalHotKeyMonitor>
-                    .fromOpaque(userInfo)
-                    .takeUnretainedValue()
-                monitor.handle(eventType: type, event: event)
-                return Unmanaged.passUnretained(event)
-            },
-            userInfo: userInfo
-        ) else {
-            Task { @MainActor in
-                onStatusChange("创建全局事件监听失败，请确认系统权限是否已生效。")
-            }
-            return
-        }
-
-        guard let source = CFMachPortCreateRunLoopSource(nil, tap, 0) else {
-            CFMachPortInvalidate(tap)
-            Task { @MainActor in
-                onStatusChange("创建事件监听 RunLoop 失败。")
-            }
-            return
-        }
-
-        CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
-        CGEvent.tapEnable(tap: tap, enable: true)
-
-        eventTap = tap
-        runLoopSource = source
-
-        Task { @MainActor in
-            onStatusChange("全局快捷键监听已启动，可在后台响应跨屏跳转。")
-        }
-    }
-
-    /// nonisolated：需要在 nonisolated 的 deinit 中调用以拆除事件 tap
-    nonisolated func stop() {
-        if let runLoopSource {
-            CFRunLoopRemoveSource(CFRunLoopGetMain(), runLoopSource, .commonModes)
-        }
-        if let eventTap {
-            CFMachPortInvalidate(eventTap)
-        }
-        runLoopSource = nil
-        eventTap = nil
-    }
-
-    private func handle(eventType: CGEventType, event: CGEvent) {
-        if eventType == .flagsChanged {
-            handleModifierEvent(event)
-            return
-        }
-
-        guard eventType == .keyDown else { return }
-
-        let keyCode = CGKeyCode(event.getIntegerValueField(.keyboardEventKeycode))
-        
-        if let toggleShortcut = toggleShortcutProvider(), toggleShortcut.matches(event.flags, keyCode: keyCode) {
-            Task { @MainActor in
-                onToggleMatch()
-            }
-            return
-        }
-        
-        let shortcuts = shortcutProvider()
-
-        for (displayID, shortcut) in shortcuts {
-            if shortcut.matches(event.flags, keyCode: keyCode) {
-                Task { @MainActor in
-                    onMatch(displayID)
-                }
-                return
-            }
-        }
-    }
-
-    private func handleModifierEvent(_ event: CGEvent) {
-        guard let configuredShortcut = toggleShortcutProvider()?.specialShortcut,
-              let detectedShortcut = specialShortcut(from: event) else { return }
-
-        let now = CFAbsoluteTimeGetCurrent()
-        if let lastTap = lastModifierTap,
-           lastTap.shortcut == configuredShortcut,
-           detectedShortcut == configuredShortcut,
-           now - lastTap.timestamp <= 0.25 {
-            lastModifierTap = nil
-            Task { @MainActor in
-                onToggleMatch()
-            }
-        } else {
-            lastModifierTap = detectedShortcut == configuredShortcut ? (configuredShortcut, now) : nil
-        }
-    }
-
-    private func specialShortcut(from event: CGEvent) -> SpecialShortcut? {
-        let keyCode = CGKeyCode(event.getIntegerValueField(.keyboardEventKeycode))
-        let activeFlags = event.flags.intersection(ModifierMask.relevantCGFlags)
-
-        switch keyCode {
-        case 54, 
-            55 where activeFlags == .maskCommand:
-            return .doubleCommand
-        case 59, 
-            
-            62 where activeFlags == .maskControl:
-            return .doubleControl
-        case 58, 
-            61 where activeFlags == .maskAlternate:
-            return .doubleOption
-        default:
-            return nil
-        }
-    }
 }
 
 enum ScreenJumpService {
@@ -473,8 +266,9 @@ final class ScreenOverlayManager {
         let style = CursorPointerStyle.allCases[pointerStyleIndex]
 
         // 隐藏系统指针，用自定义图片指针替代，方便看清落点位置
-        CGDisplayHideCursor(display.displayID)
-        hiddenCursorDisplayID = display.displayID
+        if CGDisplayHideCursor(display.displayID) == .success {
+            hiddenCursorDisplayID = display.displayID
+        }
 
         let panelSize = CGSize(width: 160, height: 160)
 
@@ -522,6 +316,7 @@ final class ScreenOverlayManager {
                     break
                 }
             }
+            guard !Task.isCancelled else { return }
             self?.dismissCursorIndicator()
         }
     }
@@ -713,8 +508,6 @@ private nonisolated struct MousePointerShape: Shape {
 final class MouseDanceStore: ObservableObject {
     @Published private(set) var displays: [DisplayShortcut] = []
     @Published private(set) var totalScreenCount = 0
-    @Published private(set) var inputMonitoringGranted = false
-    @Published private(set) var inputMonitoringStatus: InputMonitoringStatus = .unauthorized
     @Published private(set) var statusMessage = "等待初始化..."
     @Published private(set) var hasMarkedScreens = false
     @Published private(set) var lastMarkedAt: Date?
@@ -733,54 +526,59 @@ final class MouseDanceStore: ObservableObject {
         }
     }
 
-    @Published var screenShortcuts: [CGDirectDisplayID: ShortcutKey] = [:] {
-        didSet {
-            saveScreenShortcuts()
-        }
-    }
-
+    @Published private(set) var shortcutErrors: [String] = []
+    @Published private(set) var screenShortcuts: [CGDirectDisplayID: ShortcutKey] = [:]
     @Published var toggleShortcut: ShortcutKey? {
         didSet {
             saveToggleShortcut()
+            refreshHotKeys()
         }
     }
 
+    private var clearedDisplays: Set<CGDirectDisplayID>
+    private var isRecording = false
     private let overlayManager = ScreenOverlayManager()
-    private lazy var hotKeyMonitor = GlobalHotKeyMonitor(
-        shortcutProvider: { [weak self] in
-            guard let self else { return [:] }
-            // CGDirectDisplayID 在插拔显示器 / 睡眠唤醒后会变化，UserDefaults 中会残留历史 ID 的快捷键，
-            // 且多个 ID 可能共用同一组合键。只让当前在线屏幕参与匹配，
-            // 否则命中失效 ID 后 jumpToScreen 会静默返回，表现为"按了快捷键鼠标不动"。
-            let liveDisplayIDs = Set(self.displays.map(\.displayID))
-            return self.screenShortcuts.filter { liveDisplayIDs.contains($0.key) }
-        },
-        toggleShortcutProvider: { [weak self] in
-            self?.toggleShortcut
-        },
-        onMatch: { [weak self] displayID in
-            self?.jumpToScreen(displayID: displayID)
-        },
-        onToggleMatch: { [weak self] in
-            self?.toggleScreen()
-        },
-        onStatusChange: { [weak self] message in
-            self?.statusMessage = message
+    private lazy var hotKeys = GlobalHotKeys { [weak self] action in
+        switch action {
+        case .toggle: self?.toggleScreen()
+        case .screen(let id): self?.jumpToScreen(displayID: id)
         }
-    )
+    }
+
+    // 录制时释放组合键，让输入框也能收到已注册的快捷键。
+    func setRecording(_ recording: Bool) {
+        guard recording != isRecording else { return }
+        isRecording = recording
+        refreshHotKeys()
+    }
+
+    private func refreshHotKeys() {
+        guard hasStarted, !previewMode else { return }
+        if isRecording {
+            hotKeys.unregisterAll()
+            return
+        }
+        var bindings: [(ShortcutKey, GlobalHotKeys.Action)] = []
+        if let toggleShortcut { bindings.append((toggleShortcut, .toggle)) }
+        for display in displays {
+            if let shortcut = screenShortcuts[display.displayID] {
+                bindings.append((shortcut, .screen(display.displayID)))
+            }
+        }
+        shortcutErrors = hotKeys.replace(with: bindings)
+    }
 
     private var screenObserver: NSObjectProtocol?
     private var windowCloseObserver: NSObjectProtocol?
     private var activationObserver: NSObjectProtocol?
     private var appActivationObserver: NSObjectProtocol?
     private var cursorFollowTask: Task<Void, Never>?
-    private var approvalPollTask: Task<Void, Never>?
     private var hasStarted = false
     private let previewMode: Bool
-    private var shouldAutoRestartAfterPermissionGrant = false
     private var lastActiveDisplayID: CGDirectDisplayID?
 
     private static let shortcutsStorageKey = "mouseDance.screenShortcuts"
+    private static let clearedDisplaysKey = "mouseDance.clearedDisplays"
     private static let toggleShortcutStorageKey = "mouseDance.toggleShortcut"
     private static let cursorFollowStorageKey = "mouseDance.cursorFollowsAppSwitch"
     /// 目标窗口可能仍在另一屏的另一个 Space 中，Space 过渡动画需数百毫秒；
@@ -790,7 +588,8 @@ final class MouseDanceStore: ObservableObject {
     init(previewMode: Bool = false) {
         self.previewMode = previewMode
         self.screenShortcuts = Self.loadScreenShortcuts()
-        self.toggleShortcut = Self.loadToggleShortcut() ?? Self.defaultToggleShortcut
+        self.clearedDisplays = Set(UserDefaults.standard.array(forKey: Self.clearedDisplaysKey) as? [CGDirectDisplayID] ?? [])
+        self.toggleShortcut = Self.loadToggleShortcut()
         self.launchAtLoginEnabled = SMAppService.mainApp.status == .enabled
         self.cursorFollowsAppSwitch = UserDefaults.standard.bool(forKey: Self.cursorFollowStorageKey)
         // 清理已移除的窗口切换器功能残留的偏好设置
@@ -799,8 +598,6 @@ final class MouseDanceStore: ObservableObject {
         if previewMode {
             displays = Self.previewDisplays
             totalScreenCount = displays.count
-            inputMonitoringGranted = true
-            inputMonitoringStatus = .authorized
             statusMessage = "预览模式"
             hasMarkedScreens = true
             lastMarkedAt = Date()
@@ -810,7 +607,17 @@ final class MouseDanceStore: ObservableObject {
     func binding(for displayID: CGDirectDisplayID) -> Binding<ShortcutKey?> {
         Binding(
             get: { self.screenShortcuts[displayID] },
-            set: { self.screenShortcuts[displayID] = $0 }
+            set: { shortcut in
+                self.screenShortcuts[displayID] = shortcut
+                if shortcut == nil {
+                    self.clearedDisplays.insert(displayID)
+                } else {
+                    self.clearedDisplays.remove(displayID)
+                }
+                UserDefaults.standard.set(Array(self.clearedDisplays), forKey: Self.clearedDisplaysKey)
+                self.saveScreenShortcuts()
+                self.refreshHotKeys()
+            }
         )
     }
 
@@ -849,11 +656,6 @@ final class MouseDanceStore: ObservableObject {
         hasStarted = true
 
         refreshScreens(updateStatus: false)
-        refreshPermissionState(startMonitor: true)
-        if !inputMonitoringGranted {
-            // 新版本安装后系统会重置输入监控授权，启动时给出明确引导
-            statusMessage = "尚未获得输入监控权限（升级新版后系统会重置授权）。请点击菜单栏图标 →「前往授权…」重新开启，后台全局快捷键才能生效。"
-        }
 
         screenObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification,
@@ -867,14 +669,12 @@ final class MouseDanceStore: ObservableObject {
             }
         }
 
-        // 全局监听应用激活：从系统设置授权返回时，即使主窗口未打开也能自动重检权限
         activationObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.didBecomeActiveNotification,
             object: nil,
             queue: .main
         ) { [weak self] _ in
             Task { @MainActor [weak self] in
-                self?.refreshInputMonitoringState()
                 self?.refreshLaunchAtLoginState()
             }
         }
@@ -922,78 +722,7 @@ final class MouseDanceStore: ObservableObject {
         hasMarkedScreens = true
         lastMarkedAt = Date()
 
-        statusMessage = "屏幕标记完成，快捷键已按最新配置立即生效。"
-    }
-
-    func requestInputMonitoringAccess() {
-        if GlobalHotKeyMonitor.hasPermission() {
-            shouldAutoRestartAfterPermissionGrant = false
-            refreshPermissionState(startMonitor: true)
-            statusMessage = "输入监控权限已可用。"
-            return
-        }
-
-        shouldAutoRestartAfterPermissionGrant = true
-        inputMonitoringStatus = .awaitingApproval
-        let _ = GlobalHotKeyMonitor.requestPermission()
-        let didOpenSettings = openInputMonitoringSettings()
-        statusMessage = didOpenSettings
-            ? "系统已打开“隐私与安全性 > 输入监控”，请勾选 MouseDance，授权成功后应用会自动重启。"
-            : "系统已发起输入监控授权请求，请手动前往“隐私与安全性 > 输入监控”允许本应用。"
-        startApprovalPolling()
-    }
-
-    func refreshInputMonitoringState() {
-        refreshPermissionState(startMonitor: true)
-    }
-
-    func recheckInputMonitoringAccess() {
-        refreshPermissionState(startMonitor: true)
-        if inputMonitoringGranted {
-            statusMessage = "输入监控权限已可用。"
-        } else if shouldAutoRestartAfterPermissionGrant {
-            statusMessage = "仍在等待输入监控授权，请在“隐私与安全性 > 输入监控”中勾选 MouseDance。"
-        } else {
-            statusMessage = "尚未获得输入监控权限，后台全局快捷键暂不可用。"
-        }
-    }
-
-    /// 授权等待期间轮询检测授权状态，避免用户授权后应用无法感知
-    private func startApprovalPolling() {
-        stopApprovalPolling()
-        approvalPollTask = Task { @MainActor [weak self] in
-            // 最多轮询约 90 秒，每 1.5 秒检测一次
-            for _ in 0..<60 {
-                try? await Task.sleep(for: .seconds(1.5))
-                guard let self, !Task.isCancelled else { return }
-                if GlobalHotKeyMonitor.hasPermission() {
-                    self.refreshPermissionState(startMonitor: true)
-                    if self.inputMonitoringGranted {
-                        self.statusMessage = "输入监控权限已可用，全局快捷键已恢复。"
-                    }
-                    return
-                }
-            }
-            self?.stopApprovalPolling()
-        }
-    }
-
-    private func stopApprovalPolling() {
-        approvalPollTask?.cancel()
-        approvalPollTask = nil
-    }
-
-    func showMainWindow() {
-        NSApp.setActivationPolicy(.regular)
-        NSApp.activate()
-    }
-
-    func restartApplication() {
-        relaunchApplication()
-    }
-
-    func terminateApplication() {
-        NSApp.terminate(nil)
+        statusMessage = "屏幕标记完成。"
     }
 
     func jumpToDisplay(_ display: DisplayShortcut) {
@@ -1076,36 +805,6 @@ final class MouseDanceStore: ObservableObject {
         return true
     }
 
-    @discardableResult
-    private func openInputMonitoringSettings() -> Bool {
-        if let privacyURL = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent"),
-           NSWorkspace.shared.open(privacyURL) {
-            return true
-        }
-
-        if let settingsURL = URL(string: "x-apple.systempreferences:com.apple.Settings.PrivacySecurity.extension") {
-            return NSWorkspace.shared.open(settingsURL)
-        }
-
-        return false
-    }
-
-    private func relaunchApplication() {
-        let bundleURL = Bundle.main.bundleURL
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/open")
-        process.arguments = [bundleURL.path]
-
-        do {
-            try process.run()
-            NSApp.terminate(nil)
-        } catch {
-            statusMessage = "检测到权限已生效，但自动重启失败，请手动重启应用。"
-            shouldAutoRestartAfterPermissionGrant = false
-            inputMonitoringStatus = resolvedInputMonitoringStatus()
-        }
-    }
-
     private func jumpToScreen(displayID: CGDirectDisplayID) {
         guard let target = displays.first(where: { $0.displayID == displayID }) else {
             return
@@ -1150,6 +849,7 @@ final class MouseDanceStore: ObservableObject {
         totalScreenCount = allScreens.count
 
         var newDisplays: [DisplayShortcut] = []
+        var shortcuts = screenShortcuts
         for (index, screen) in allScreens.enumerated() {
             guard let displayID = screen.mouseDanceDisplayID else { continue }
             newDisplays.append(DisplayShortcut(
@@ -1163,13 +863,17 @@ final class MouseDanceStore: ObservableObject {
                 isBuiltin: CGDisplayIsBuiltin(displayID) != 0
             ))
 
-            // Assign default shortcut if none exists
-            if screenShortcuts[displayID] == nil {
-                screenShortcuts[displayID] = Self.defaultShortcut(for: index)
+            if shortcuts[displayID] == nil, !clearedDisplays.contains(displayID) {
+                shortcuts[displayID] = .defaultScreen(at: index)
             }
         }
-        
+
+        if shortcuts != screenShortcuts {
+            screenShortcuts = shortcuts
+            saveScreenShortcuts()
+        }
         displays = newDisplays
+        refreshHotKeys()
 
         if updateStatus {
             statusMessage = displays.isEmpty
@@ -1178,54 +882,15 @@ final class MouseDanceStore: ObservableObject {
         }
     }
 
-    private static func defaultShortcut(for index: Int) -> ShortcutKey {
-        let digits: [UInt16] = [18, 19, 20, 21, 23, 22, 26, 28, 25, 29]
-        let keyString = "\(index + 1)"
-        let keyCode = index < digits.count ? digits[index] : digits[0]
-        return ShortcutKey(modifiers: .recommended, keyCode: keyCode, keyString: keyString)
-    }
-
-    private static var defaultToggleShortcut: ShortcutKey {
-        .doubleCommand
-    }
-
-    private func refreshPermissionState(startMonitor: Bool) {
-        let wasGranted = inputMonitoringGranted
-        inputMonitoringGranted = GlobalHotKeyMonitor.hasPermission()
-        inputMonitoringStatus = resolvedInputMonitoringStatus()
-        if inputMonitoringGranted {
-            stopApprovalPolling()
-            if !wasGranted && shouldAutoRestartAfterPermissionGrant {
-                shouldAutoRestartAfterPermissionGrant = false
-                relaunchApplication()
-                return
-            }
-            if startMonitor {
-                hotKeyMonitor.startIfPossible()
-            }
-        } else {
-            hotKeyMonitor.stop()
-        }
-    }
-
-    private func resolvedInputMonitoringStatus() -> InputMonitoringStatus {
-        if inputMonitoringGranted {
-            return .authorized
-        }
-        return shouldAutoRestartAfterPermissionGrant ? .awaitingApproval : .unauthorized
-    }
-
     private func saveScreenShortcuts() {
         guard let data = try? JSONEncoder().encode(screenShortcuts) else { return }
         UserDefaults.standard.set(data, forKey: Self.shortcutsStorageKey)
     }
 
     private func saveToggleShortcut() {
-        if let shortcut = toggleShortcut, let data = try? JSONEncoder().encode(shortcut) {
-            UserDefaults.standard.set(data, forKey: Self.toggleShortcutStorageKey)
-        } else {
-            UserDefaults.standard.removeObject(forKey: Self.toggleShortcutStorageKey)
-        }
+        // 显式清除时保存 JSON null，与从未配置过的默认值区分。
+        guard let data = try? JSONEncoder().encode(toggleShortcut) else { return }
+        UserDefaults.standard.set(data, forKey: Self.toggleShortcutStorageKey)
     }
 
     private static func loadScreenShortcuts() -> [CGDirectDisplayID: ShortcutKey] {
@@ -1233,22 +898,27 @@ final class MouseDanceStore: ObservableObject {
               let dict = try? JSONDecoder().decode([CGDirectDisplayID: ShortcutKey].self, from: data) else {
             return [:]
         }
-        return dict
+        return dict.filter { $0.value.canRegister }
     }
 
     private static func loadToggleShortcut() -> ShortcutKey? {
-        guard let data = UserDefaults.standard.data(forKey: toggleShortcutStorageKey),
-              let shortcut = try? JSONDecoder().decode(ShortcutKey.self, from: data) else {
-            return nil
+        guard let data = UserDefaults.standard.data(forKey: toggleShortcutStorageKey) else {
+            return .defaultToggle
         }
-        return shortcut
+        do {
+            guard let shortcut = try JSONDecoder().decode(ShortcutKey?.self, from: data) else { return nil }
+            if let key = shortcut.specialShortcut { return .doubleTap(key) }
+            return shortcut.canRegister ? shortcut : .defaultToggle
+        } catch {
+            return .defaultToggle
+        }
     }
 
     private static let previewDisplays: [DisplayShortcut] = [
         DisplayShortcut(
             number: 1,
             displayID: 1,
-            name: "Studio Display",
+            name: "内建视网膜显示屏",
             frame: CGRect(x: 0, y: 0, width: 2560, height: 1440),
             visibleFrame: CGRect(x: 0, y: 0, width: 2560, height: 1400),
             isPrimary: true,

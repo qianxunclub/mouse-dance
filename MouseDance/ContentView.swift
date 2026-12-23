@@ -10,7 +10,11 @@ struct ContentView: View {
     var body: some View {
         Form {
             Section {
-                permissionRow
+                if !store.shortcutErrors.isEmpty {
+                    Label(store.shortcutErrors.joined(separator: "\n"), systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(.orange)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
 
                 HStack {
                     Label("快捷切换", systemImage: "keyboard")
@@ -20,7 +24,8 @@ struct ContentView: View {
 
                     ShortcutRecorderView(
                         shortcut: $store.toggleShortcut,
-                        isRecording: $isRecordingToggle
+                        isRecording: $isRecordingToggle,
+                        allowsDoubleTap: true
                     )
                     .frame(width: 180, height: 24)
                 }
@@ -50,6 +55,8 @@ struct ContentView: View {
 
             } header: {
                 Text("全局配置")
+            } footer: {
+                Text("快捷切换支持双击 ⌘、⌥、⌃ 或 ⇧。录制时按 Esc 取消，按 Delete 清除。")
             }
 
             Section {
@@ -124,30 +131,6 @@ struct ContentView: View {
                 .help("在每一块屏幕上显示其编号与快捷键")
             }
         }
-    }
-
-    private var permissionRow: some View {
-        HStack {
-            Label("输入监控权限", systemImage: "hand.raised")
-
-            Spacer(minLength: 12)
-
-            if store.inputMonitoringGranted {
-                Label("已授权", systemImage: "checkmark.circle.fill")
-                    .foregroundStyle(.green)
-                    .labelStyle(.titleAndIcon)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 3)
-                    .background(.green.opacity(0.12), in: .capsule)
-            } else {
-                Button("前往授权…") {
-                    store.requestInputMonitoringAccess()
-                }
-                .buttonStyle(.glassProminent)
-                .controlSize(.small)
-            }
-        }
-        .frame(height: 24)
     }
 }
 

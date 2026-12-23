@@ -171,11 +171,10 @@ final class UpdateManager: ObservableObject {
     private func mountDMG(at dmgPath: URL) throws -> URL {
         let mount = FileManager.default.temporaryDirectory
             .appendingPathComponent("MouseDanceUpdate-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: mount, withIntermediateDirectories: true)
-
+        // 让 diskutil 创建挂载目录，弹出镜像时自动清理。
         let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/hdiutil")
-        process.arguments = ["attach", "-nobrowse", "-readonly", "-mountpoint", mount.path, dmgPath.path]
+        process.executableURL = URL(fileURLWithPath: "/usr/sbin/diskutil")
+        process.arguments = ["image", "attach", "--nobrowse", "--readOnly", "--mountPoint", mount.path, dmgPath.path]
         process.standardOutput = FileHandle.nullDevice
 
         let errorPipe = Pipe()
@@ -187,7 +186,7 @@ final class UpdateManager: ObservableObject {
         guard process.terminationStatus == 0 else {
             let message = String(data: errorPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8)?
                 .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            throw UpdateError.mountFailed(message.isEmpty ? "hdiutil 退出码 \(process.terminationStatus)" : message)
+            throw UpdateError.mountFailed(message.isEmpty ? "diskutil 退出码 \(process.terminationStatus)" : message)
         }
         return mount
     }
@@ -195,13 +194,12 @@ final class UpdateManager: ObservableObject {
     // MARK: - 安装
 
     /// 启动一个独立的 shell 进程执行替换与重启，随后退出当前应用。
-    /// 这样即使当前进程退出，替换/重启流程也能继续完成（未签名 app 无法原地自替换）。
+    /// 保留下载文件的扩展属性，由 macOS 处理首次打开时的安全检查。
     private func performInstall(currentBundle: URL, newApp: URL, mount: URL) {
         let script =
             "sleep 1; rm -rf \(Self.shellQuote(currentBundle.path)); " +
             "/usr/bin/ditto \(Self.shellQuote(newApp.path)) \(Self.shellQuote(currentBundle.path)); " +
-            "/usr/bin/xattr -cr \(Self.shellQuote(currentBundle.path)); " +
-            "/usr/bin/hdiutil detach \(Self.shellQuote(mount.path)) -quiet || true; " +
+            "/usr/sbin/diskutil eject \(Self.shellQuote(mount.path)) || true; " +
             "/usr/bin/open \(Self.shellQuote(currentBundle.path))"
 
         let process = Process()
